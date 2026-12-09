@@ -67,17 +67,28 @@ async def cmd_login(a) -> None:
     from .browser import Browser
     c = C.get(a.course)
     if c["platform"] == "foreup":
-        print("foreUP books through its API with FOREUP_EMAIL / FOREUP_PASSWORD env vars - no browser login.\n"
-              "Run `python -m sniper status` to test them. Make sure a credit card is saved in your foreUP account.")
+        print("foreUP books through its API - save your login on the app's Accounts tab "
+              "(or FOREUP_EMAIL / FOREUP_PASSWORD env vars). Keep a credit card saved in your foreUP account.")
         return
     url = c.get("url") or C.TEEITUP_SITE
     b = Browser(headless=False)
-    page = await b.new_page()
+    ctx = await b.context()
+    page = ctx.pages[0] if ctx.pages else await ctx.new_page()
     await page.goto(url)
-    print(f"\nA browser window opened at {c['name']}.\nSign in there (tick 'remember me' if offered), "
-          f"then come back here and press Enter.")
-    await asyncio.get_event_loop().run_in_executor(None, input)
-    await b.close()
+    if a.until_closed:
+        print(f"Sign in to {c['name']} in the browser window, then close the window.")
+        closed = asyncio.get_event_loop().create_future()
+        ctx.on("close", lambda *_: closed.done() or closed.set_result(True))
+        await closed
+        try:
+            await b.close()
+        except Exception:
+            pass
+    else:
+        print(f"\nA browser window opened at {c['name']}.\nSign in there (tick 'remember me' if offered), "
+              f"then come back here and press Enter.")
+        await asyncio.get_event_loop().run_in_executor(None, input)
+        await b.close()
     print("Saved. The bot will reuse this login.")
 
 
@@ -116,10 +127,19 @@ async def cmd_snipe(a, rehearse: bool = False) -> None:
         print("\nRESULT:", res.message)
         if res.screenshot:
             print("Screenshot:", res.screenshot)
-        if rehearse and res.rehearsal and C.get(a.course)["platform"] != "foreup":
-            print("\nLook at the browser window: it should be sitting on the final 'book' step. "
-                  "Press Enter to close it (nothing was booked).")
-            await asyncio.get_event_loop().run_in_executor(None, input)
+        if rehearse and C.get(a.course)["platform"] != "foreup":
+            if sys.stdin.isatty():
+                print("\nLook at the browser window. It should be on the final 'book' step. "
+                      "Press Enter to close it (nothing was booked).")
+                await asyncio.get_event_loop().run_in_executor(None, input)
+            else:                      # launched from the app: leave it up so you can look
+                logging.getLogger("sniper").info("Rehearsal browser stays open for 60s (nothing was booked)")
+                await asyncio.sleep(60)
+        if rehearse:
+            st = load_state()
+            st.setdefault("rehearsals", {})[C.get(a.course)["platform"]] = {
+                "ok": bool(res.rehearsal), "message": res.message, "when": now_in(C.TZ).isoformat()}
+            save_state(st)
     finally:
         await rt.close()
 
@@ -198,6 +218,7 @@ def main() -> None:
     sub.add_parser("status", help="check logins / credentials")
     s = sub.add_parser("login", help="sign in to a course's booking site in the bot browser")
     s.add_argument("course")
+    s.add_argument("--until-closed", action="store_true", help="finish when the browser window is closed")
 
     def target_args(s):
         s.add_argument("course")
