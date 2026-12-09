@@ -76,6 +76,33 @@ def run_async(coro):
     return asyncio.run(coro)
 
 
+def record_login(platform: str, result: str) -> None:
+    from sniper.schedule import save_state
+    stt = load_state()
+    stt.setdefault("logins", {})[platform] = {"ok": result.startswith("OK"), "result": result}
+    save_state(stt)
+
+
+def checklist(cfg: dict, pid) -> list:
+    stt = load_state()
+    used = {C.COURSES[c]["platform"] for r in cfg["requests"] for c in r.get("courses", []) if c in C.COURSES}
+    logins, reh = stt.get("logins", {}), stt.get("rehearsals", {})
+    items = [("Save at least one request", CONFIG.exists() and bool(cfg["requests"]), True)]
+    if "foreup" in used or not used:
+        items.append(("Springfield/Fort Mill: foreUP login saved and tested",
+                      bool(creds.get_foreup()[0]) and logins.get("foreup", {}).get("ok", False), "foreup" in used))
+    if "cps" in used or not used:
+        items.append(("Tega Cay: signed in (Accounts → Check status)", logins.get("cps", {}).get("ok", False), "cps" in used))
+    if "teeitup" in used or not used:
+        items.append(("Meck County: signed in (Accounts → Check status)", logins.get("teeitup", {}).get("ok", False), "teeitup" in used))
+    for plat, label in (("foreup", "Springfield/Fort Mill"), ("cps", "Tega Cay"), ("teeitup", "Meck County")):
+        if plat in used:
+            items.append((f"{label}: rehearsal reached the final step (Find times → Rehearse)",
+                          reh.get(plat, {}).get("ok", False), True))
+    items.append(("Start the bot", bool(pid), True))
+    return items
+
+
 if "cfg" not in st.session_state:
     st.session_state.cfg = load_cfg()
 cfg = st.session_state.cfg
@@ -104,6 +131,13 @@ with h2:
         botctl.stop()
         botctl.start(str(CONFIG))
         st.rerun()
+
+_items = checklist(cfg, pid)
+_done = sum(1 for _, ok, _ in _items if ok)
+with st.expander(f"Getting started: {_done}/{len(_items)} done", expanded=_done < len(_items)):
+    for label, ok, _ in _items:
+        st.markdown(("✅ " if ok else "⬜ ") + label)
+    st.caption("Items cover only the course groups used in your saved requests.")
 
 tab_req, tab_up, tab_find, tab_acct, tab_log = st.tabs(
     ["📋 Requests", "🗓 Upcoming", "🔎 Find times", "🔐 Accounts", "📜 Activity"])
@@ -326,7 +360,9 @@ with tab_acct:
                 return await ForeUp(C.get("springfield"), rt).check_login()
             finally:
                 await rt.close()
-        st.info(run_async(t()))
+        _r = run_async(t())
+        record_login("foreup", _r)
+        st.info(_r)
 
     st.subheader("Browser sign-ins")
     if pid:
@@ -347,7 +383,9 @@ with tab_acct:
                     finally:
                         await rt.close()
                 with st.spinner("Checking…"):
-                    st.info(run_async(chk()))
+                    _r = run_async(chk())
+                record_login(C.COURSES[key]["platform"], _r)
+                st.info(_r)
 
 # ------------------------------------------------------------------ activity
 with tab_log:

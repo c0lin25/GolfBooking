@@ -127,10 +127,19 @@ async def cmd_snipe(a, rehearse: bool = False) -> None:
         print("\nRESULT:", res.message)
         if res.screenshot:
             print("Screenshot:", res.screenshot)
-        if rehearse and res.rehearsal and C.get(a.course)["platform"] != "foreup" and sys.stdin.isatty():
-            print("\nLook at the browser window: it should be sitting on the final 'book' step. "
-                  "Press Enter to close it (nothing was booked).")
-            await asyncio.get_event_loop().run_in_executor(None, input)
+        if rehearse and C.get(a.course)["platform"] != "foreup":
+            if sys.stdin.isatty():
+                print("\nLook at the browser window. It should be on the final 'book' step. "
+                      "Press Enter to close it (nothing was booked).")
+                await asyncio.get_event_loop().run_in_executor(None, input)
+            else:                      # launched from the app: leave it up so you can look
+                logging.getLogger("sniper").info("Rehearsal browser stays open for 60s (nothing was booked)")
+                await asyncio.sleep(60)
+        if rehearse:
+            st = load_state()
+            st.setdefault("rehearsals", {})[C.get(a.course)["platform"]] = {
+                "ok": bool(res.rehearsal), "message": res.message, "when": now_in(C.TZ).isoformat()}
+            save_state(st)
     finally:
         await rt.close()
 

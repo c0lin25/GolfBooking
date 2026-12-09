@@ -52,6 +52,41 @@ The **Start / Stop / Restart** buttons run the bot in the background and keep th
 
 The midnight release is set in foreUP's own settings for Springfield and Fort Mill. Release times for Tega Cay and the county courses aren't published. Until you measure them with `discover`, the bot polls every 2 seconds around the top of each hour and every 30 seconds otherwise. It learns the real time the first time it sees a sheet open.
 
+## Setup on your Mac (about 5 minutes)
+
+```bash
+git clone https://github.com/c0lin25/GolfBooking.git
+cd GolfBooking
+bash setup.sh                      # makes .venv, installs everything + the bot's browser
+./"Tee Time Sniper.command"        # opens the control panel (or double-click it in Finder)
+```
+
+Follow the **Getting started** checklist at the top of the app. Everything below also works from the command line after `source .venv/bin/activate`.
+
+**Accounts** | foreUP login saved to your Mac Keychain, and sign-in windows for Tega Cay and the county courses |
+| **Activity** | Live log and the latest checkout screenshots |
+
+The **Start / Stop / Restart** buttons run the bot in the background and keep the Mac awake while it runs. After you save changes, press Restart so the bot picks them up.
+
+## Usernames & passwords
+
+![Accounts tab](docs/app-accounts.png)
+
+- **Springfield / Fort Mill (foreUP):** the bot books through foreUP's API, so it needs your email and password. Enter them on the **Accounts** tab and they go into the **macOS Keychain**, never into `config.yaml` or git. `FOREUP_EMAIL` and `FOREUP_PASSWORD` env vars also work and take priority. Keep a credit card saved in your foreUP account, because the public rate requires one.
+- **Tega Cay and the county courses:** the bot never handles these passwords. Click **Open sign-in window**, sign in once in the bot's own browser (tick "remember me"), and close the window. The site's login cookie lives in `~/.teetime-sniper/browser-profile` and gets reused. If a site signs you out, the bot sends an alert and you sign in again.
+- `config.yaml` is git-ignored, and nothing secret lives in the repo.
+
+## Courses (researched Dec 2026)
+
+| key | course | system | opens |
+|---|---|---|---|
+| `springfield` | Springfield GC | foreUP | 6 days ahead at **midnight** |
+| `fort_mill` | Fort Mill GC | foreUP | 7 days ahead at **midnight** |
+| `tega_cay` | Tega Cay (Pines/Grande View) | Club Prophet | 7 days ahead, time TBD (`discover`) |
+| `myers`, `harry_jones`, `sunset_hills`, `sifford` | Meck County munis | TeeItUp/GolfNow | 14 days ahead, time TBD (`discover`) |
+
+The midnight release is set in foreUP's own settings for Springfield and Fort Mill. Release times for Tega Cay and the county courses aren't published. Until you measure them with `discover`, the bot polls every 2 seconds around the top of each hour and every 30 seconds otherwise. It learns the real time the first time it sees a sheet open.
+
 ## Setup on your Mac (about 10 minutes)
 
 ```bash

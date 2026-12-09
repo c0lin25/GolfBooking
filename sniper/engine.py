@@ -84,7 +84,13 @@ async def snipe(rt: Runtime, tg: Target, notifier: Notifier,
     seen_empty = False
     tried: set = set()
     errors = 0
-    give_up_unknown = rel + timedelta(hours=30)
+    loop_start = now_in(tz)
+    # If the release moment passed before we started (date already open, or restart), time everything
+    # from when polling began - otherwise one failed check would end the snipe immediately.
+    if not known and rel + timedelta(days=1) < loop_start:
+        known = True                      # date is certainly released already
+    ref = max(rel, loop_start) if known else loop_start
+    give_up_unknown = max(rel, loop_start) + timedelta(hours=30)
     watch_until = datetime.combine(tg.play_date - timedelta(days=1), datetime.max.time(), rel.tzinfo)
     last_result = BookResult(False, "No tee times in window")
     while True:
@@ -141,7 +147,7 @@ async def snipe(rt: Runtime, tg: Target, notifier: Notifier,
                                                                f"({len(times)} times on the sheet)")
         now = now_in(tz)
         if opened_at is None and known:
-            since = now - rel
+            since = now - ref
             interval = 0.75 if since < FAST else 4.0
             if since > MEDIUM:
                 return await _finish_empty(tg, notifier, name, "sheet never opened", plat)
