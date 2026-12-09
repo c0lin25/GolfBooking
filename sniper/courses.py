@@ -15,6 +15,7 @@ COURSES = {
     # ---- Leroy Springs group (foreUP) ------------------------------------------------
     # Public booking class: 7-day window counting today, opens 00:00, credit card on file required.
     "springfield": {
+        "short": "Springfield",
         "name": "Springfield Golf Club (Fort Mill, SC)",
         "platform": "foreup",
         "course_id": 20825,
@@ -25,6 +26,7 @@ COURSES = {
         "url": "https://foreupsoftware.com/index.php/booking/20825/5730#teetimes",
     },
     "fort_mill": {
+        "short": "Fort Mill",
         "name": "Fort Mill Golf Club (Fort Mill, SC)",
         "platform": "foreup",
         "course_id": 20825,
@@ -36,6 +38,7 @@ COURSES = {
     },
     # ---- Tega Cay (Club Prophet / cps.golf) ---------------------------------------------
     "tega_cay": {
+        "short": "Tega Cay",
         "name": "Tega Cay GC - Carolina Pines/Grande View",
         "platform": "cps",
         "base": "https://tegacay.cps.golf",
@@ -46,6 +49,7 @@ COURSES = {
     # ---- Mecklenburg County munis (TeeItUp / GolfNow, managed by Ratcliffe) ------------
     # Booking engine shows 14 days out. Banner says singles must call the pro shop.
     "myers": {
+        "short": "Myers",
         "name": "Charles T. Myers GC",
         "platform": "teeitup",
         "facility_id": 1560,
@@ -53,6 +57,7 @@ COURSES = {
         "release": None,
     },
     "harry_jones": {
+        "short": "Harry Jones",
         "name": "Harry L. Jones Sr. GC",
         "platform": "teeitup",
         "facility_id": 1557,
@@ -60,6 +65,7 @@ COURSES = {
         "release": None,
     },
     "sunset_hills": {
+        "short": "Sunset Hills",
         "name": "Sunset Hills GC",
         "platform": "teeitup",
         "facility_id": 3686,
@@ -67,6 +73,7 @@ COURSES = {
         "release": None,
     },
     "sifford": {
+        "short": "Sifford (9)",
         "name": "Dr. Charles L. Sifford GC at Revolution Park (9 holes)",
         "platform": "teeitup",
         "facility_id": 1563,

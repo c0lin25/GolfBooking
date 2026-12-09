@@ -15,6 +15,32 @@ flowchart LR
   G -->|checkout snag| J[Open page on screen<br/>+ urgent push]
 ```
 
+## Control panel
+
+```bash
+streamlit run app.py
+```
+
+![Requests tab](docs/app-requests.png)
+
+| Tab | What it does |
+|---|---|
+| **Requests** | Set day(s) or a date, time window, players, courses in priority order, earliest/latest/closest-to, and cancellation watching. Save writes `config.yaml`. |
+| **Upcoming** | Every release the bot will hit and when, the release rule for each course, one-click release-time discovery, and bookings made |
+| **Find times** | What's open right now, plus a one-click **Rehearse** that walks the real checkout and stops before the final click |
+| **Accounts** | foreUP login saved to your Mac Keychain, and sign-in windows for Tega Cay and the county courses |
+| **Activity** | Live log and the latest checkout screenshots |
+
+The **Start / Stop / Restart** buttons run the bot in the background and keep the Mac awake while it runs. After you save changes, press Restart so the bot picks them up.
+
+## Usernames & passwords
+
+![Accounts tab](docs/app-accounts.png)
+
+- **Springfield / Fort Mill (foreUP):** the bot books through foreUP's API, so it needs your email and password. Enter them on the **Accounts** tab and they go into the **macOS Keychain**, never into `config.yaml` or git. `FOREUP_EMAIL` and `FOREUP_PASSWORD` env vars also work and take priority. Keep a credit card saved in your foreUP account, because the public rate requires one.
+- **Tega Cay and the county courses:** the bot never handles these passwords. Click **Open sign-in window**, sign in once in the bot's own browser (tick "remember me"), and close the window. The site's login cookie lives in `~/.teetime-sniper/browser-profile` and gets reused. If a site signs you out, the bot sends an alert and you sign in again.
+- `config.yaml` is git-ignored, and nothing secret lives in the repo.
+
 ## Courses (researched Dec 2026)
 
 | key | course | system | opens |
@@ -33,16 +59,13 @@ cd ~/Downloads/teetime-sniper          # wherever you unzipped it
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m playwright install chromium
-cp config.example.yaml config.yaml     # edit your windows/courses
+streamlit run app.py                   # set requests, accounts, start the bot
 ```
+Everything below also works from the command line.
 
 **Accounts**
-- **foreUP (Springfield / Fort Mill):** create a golfer account on the Springfield booking page and **save a credit card in it**, because the public rate requires one. Then add your login to `~/.zshrc`:
-  ```bash
-  export FOREUP_EMAIL="you@example.com"
-  export FOREUP_PASSWORD="..."
-  ```
-- **Tega Cay and the county courses:** sign in once in the bot's browser. The bot saves the login.
+- **foreUP (Springfield / Fort Mill):** create a golfer account on the Springfield booking page and **save a credit card in it**. Then add your login on the app's Accounts tab, which saves it to Keychain.
+- **Tega Cay and the county courses:** sign in once in the bot's browser, from the Accounts tab or here:
   ```bash
   python -m sniper login tega_cay
   python -m sniper login myers         # one login covers all 4 county courses

@@ -5,18 +5,18 @@ Booking: foreUP's own booking API, the same calls its web page makes:
   1. POST api/booking/users/login            -> jwt
   2. POST api/booking/pending_reservation    -> holds the slot (a few minutes)
   3. POST api/booking/users/reservations     -> converts the hold into a reservation
-Credentials come from env vars FOREUP_EMAIL / FOREUP_PASSWORD (your foreUP golfer account).
+Credentials: macOS Keychain (set on the app's Accounts tab) or env vars FOREUP_EMAIL / FOREUP_PASSWORD.
 Springfield's public class requires a credit card on file in that account.
 If step 3 fails, the hold is released and the booking page is opened for you to finish by hand.
 """
 from __future__ import annotations
 
 import logging
-import os
 from datetime import date, datetime
 from typing import List, Optional
 from zoneinfo import ZoneInfo
 
+from ..creds import get_foreup
 from ..models import BookResult, TeeTime
 from .base import Platform
 
@@ -69,9 +69,9 @@ class ForeUp(Platform):
         key = (self.c["course_id"], self.c["booking_class"])
         if key in self._jwt_cache:
             return self._jwt_cache[key]
-        email, pw = os.environ.get("FOREUP_EMAIL"), os.environ.get("FOREUP_PASSWORD")
+        email, pw, _ = get_foreup()
         if not email or not pw:
-            raise RuntimeError("Set FOREUP_EMAIL and FOREUP_PASSWORD (see README) to book foreUP courses")
+            raise RuntimeError("No foreUP login saved - add it on the Accounts tab of the app")
         r = await self.rt.http.post(f"{BASE}/users/login", headers=HDRS, data={
             "username": email, "password": pw, "booking_class_id": self.c["booking_class"],
             "api_key": "no_limits", "course_id": self.c["course_id"]})
