@@ -1,0 +1,32 @@
+# Copy to config.yaml and edit. Then:  python -m sniper plan   ->   python -m sniper run
+
+# Optional phone push: install the free "ntfy" app, subscribe to a random topic name, put it here.
+ntfy_topic: ""
+
+# Defaults for every request (override per request)
+players: 2          # Meck County courses: singles must call the pro shop
+holes: 18
+prefer: earliest    # earliest | latest | "08:00" (closest to that time)
+keep_watching: false  # true = after release, keep checking every minute for cancellations
+
+requests:
+  # Every Saturday, 7:00-9:00 AM, first course that releases a time in the window wins.
+  - name: Saturday early
+    days: [sat]
+    window: "07:00-09:00"
+    courses: [tega_cay, springfield]
+
+  # Sunday morning at the county munis (opens 14 days out)
+  - name: Sunday munis
+    days: [sun]
+    window: "08:00-10:30"
+    courses: [myers, harry_jones, sunset_hills]
+    keep_watching: true
+
+  # One-off date
+  # - name: Christmas week
+  #   date: 2026-12-26
+  #   window: "09:00-12:00"
+  #   courses: [springfield, fort_mill]
+  #   players: 1
+  #   skip_dates: []
